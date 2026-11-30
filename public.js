@@ -240,6 +240,24 @@ function render(data) {
       const body=text.length>290||text.startsWith('[[rich-html]]')?'<details class="public-details"><summary>Read more</summary><div class="rich-text">'+formatted+'</div></details>':'<div class="rich-text">'+formatted+'</div>';
       return '<article class="card section-card section-'+esc(section.slug)+'-card"><h3>'+(section.slug==='timings'?esc(decorateTimingTitle(r.title)):esc(r.title))+'</h3>'+(r.date?'<time datetime="'+esc(r.date)+'">'+esc(r.date)+'</time>':'')+(r.extra?'<p class="card-meta">'+esc(r.extra)+'</p>':'')+'<div class="actions">'+media(r,['gallery','priests','about','articles'].includes(section.slug))+'</div>'+body+(section.slug==='sevas'&&$('request').href?'<a class="button compact secondary" href="'+esc($('request').href)+'">Request a seva ↗</a>':'')+'</article>';
     }).join('');
+    if(selected?.slug==='about') {
+      const aboutCards=items.map((r,index)=>{
+        const fullText=String(r.body||'').replace(/^\[\[rich-html\]\]\s*/, '');
+        const plain=fullText.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+        const introduction=plain.length>235?plain.slice(0,235).replace(/\s+\S*$/,'')+'…':plain;
+        const isRich=String(r.body||'').startsWith('[[rich-html]]');
+        const content=isRich?TempleRich.html(r.body):'<div class="about-reading-text">'+String(r.body||'').split(/\n\s*\n/).filter(Boolean).map(par=>'<p>'+esc(par.trim()).replace(/\n/g,'<br>')+'</p>').join('')+'</div>';
+        const photo=media(r,true);
+        return '<article class="about-story-card">'+
+          '<h3>'+esc(r.title||'About the temple')+'</h3>'+
+          (photo?'<div class="about-story-photo">'+photo+'</div>':'')+
+          (introduction?'<p class="about-story-intro">'+esc(introduction)+'</p>':'')+
+          (plain.length>235||isRich?'<details class="about-story-disclosure"><summary>Read complete details <span aria-hidden="true">⌄</span></summary><div class="about-story-body rich-text">'+content+'</div></details>':'')+
+          '</article>';
+      }).join('');
+      $('sections').innerHTML='<section class="about-stories" aria-labelledby="about-stories-heading"><div class="about-stories-heading"><p class="gallery-overline">OUR SACRED HERITAGE</p><h2 id="about-stories-heading">About the Temple</h2><p>Discover the story, faith and traditions of Sri Chidambareshwara Swamy Temple.</p></div><div class="about-story-grid">'+(aboutCards||'<p>Temple information will appear here when published.</p>')+'</div></section>';
+      $('resultCount').textContent='';hydrateDriveImages();return;
+    }
     if(selected?.slug==='videos') {
       const records=sorted(data.content.filter(r=>r.section===selected.id));
       const cards=records.map(r=>{
@@ -507,11 +525,30 @@ function carousel(data) {
   };
   draw(0);
 }
+async function loadTempleVisitCount(){
+ const output=$('templeVisitCount');
+ if(!output||!url(config.endpoint))return;
+ const key='temple-visit-'+new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+ let shouldCount=false;
+ try{shouldCount=localStorage.getItem('temple-visit-day')!==key;}catch{}
+ const endpoint=new URL(config.endpoint);
+ endpoint.searchParams.set('view','visitors');
+ if(shouldCount)endpoint.searchParams.set('hit','1');
+ try{
+  const response=await fetch(endpoint,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw Error('Visitor counter temporarily unavailable');
+  const result=await response.json();
+  if(!result?.ok||!Number.isFinite(Number(result.total)))throw Error('Visitor counter response unavailable');
+  output.textContent=new Intl.NumberFormat('en-IN').format(Number(result.total));
+  if(shouldCount)try{localStorage.setItem('temple-visit-day',key);}catch{}
+ }catch(err){output.closest('.temple-visits')?.setAttribute('hidden','');console.warn('Visitor count:',err.message);}
+}
 (async()=>{
   $('brand').textContent=config.name;
   $('temple').innerHTML=splitTempleName(config.name);
   $('place').textContent=config.place;
   document.title=config.name;
+  loadTempleVisitCount();
   // Hero pictures are exclusively controlled by the Carousel folder.
   if(!url(config.endpoint)) {
     $('notice').textContent='Temple listings will appear here when the site is connected to Google Sheets.';
