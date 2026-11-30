@@ -816,23 +816,102 @@ $('audioRepeat').addEventListener('click',()=>{audioGallery.repeat=!audioGallery
 $('audioNext').addEventListener('click',()=>audioNext(true));
 $('audioPrev').addEventListener('click',audioPrev);
 
-// Full temple history, with carousel only if that folder has multiple images.
+// Full temple history, with image/video carousel and in-dialog link previews.
 let historyState={records:[],index:0,slide:0};
-// Safely format short, committee-authored Markdown paragraphs and headings.
+function safeHistoryURL(input){
+ try{const u=new URL(String(input||'').trim());return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch{return '';}
+}
+function historyIsImage(url){
+ try{const u=new URL(url);return /\.(?:png|jpe?g|webp|gif|avif|svg)(?:$|[?#])/i.test(u.pathname)||/^(?:images\.openai\.com|upload\.wikimedia\.org|images\.unsplash\.com)$/i.test(u.hostname);}catch{return false;}
+}
+function historyIsMap(url){try{const h=new URL(url).hostname;return /(^|\.)(google\.[a-z.]+|google\.com|maps\.google\.com|openstreetmap\.org)$/.test(h)&&/maps|place|directions|search/i.test(url);}catch{return false;}}
+function historyMapEmbed(url){
+ const u=new URL(url),path=decodeURIComponent(u.pathname);
+ if(/\/maps\/dir\//i.test(path)){
+  const stops=path.split('/maps/dir/')[1].split('/').filter(Boolean);
+  if(stops.length>=2)return 'https://maps.google.com/maps?output=embed&saddr='+encodeURIComponent(stops[0].replace(/\+/g,' '))+'&daddr='+encodeURIComponent(stops[stops.length-1].replace(/\+/g,' '));
+ }
+ const query=u.searchParams.get('query')||u.searchParams.get('q')||path.match(/\/maps\/(?:place|search)\/([^/]+)/)?.[1]||'Tirumala Tirupati';
+ return 'https://maps.google.com/maps?output=embed&q='+encodeURIComponent(query.replace(/\+/g,' '));
+}
+function historyPreviewKind(url){
+ if(historyIsImage(url))return 'image';
+ if(historyIsMap(url))return 'map';
+ if(/\.(?:pdf)(?:$|[?#])/i.test(url))return 'pdf';
+ if(/(?:youtube\.com|youtu\.be)/i.test(new URL(url).hostname))return 'youtube';
+ return 'website';
+}
+function historyYoutubeEmbed(url){
+ const u=new URL(url),h=u.hostname.toLowerCase();
+ let id='';
+ if(h==='youtu.be'||h==='www.youtu.be')id=u.pathname.split('/')[1];
+ else if(/(^|\.)youtube\.com$/.test(h))id=u.searchParams.get('v')||u.pathname.match(/^\/(?:live|shorts|embed)\/([a-zA-Z0-9_-]{11})/)?.[1];
+ return /^[a-zA-Z0-9_-]{11}$/.test(id||'')?'https://www.youtube-nocookie.com/embed/'+id+'?rel=0':'';
+}
+function historyInlineMarkdown(text){
+ const tokens=[];
+ const make=(label,target,img)=>{
+  const url=safeHistoryURL(target.replace(/&amp;/g,'&'));
+  if(!url)return esc(label);
+  const key='HISTORYTOKEN'+tokens.length+'END';
+  tokens.push(img?'<a href="'+esc(url)+'" data-history-preview="1" class="history-inline-image"><img src="'+esc(url)+'" alt="'+esc(label||'Temple history image')+'" loading="lazy" referrerpolicy="no-referrer"><span>🔍 View image</span></a>':'<a href="'+esc(url)+'" data-history-preview="1" class="history-content-link">'+esc(label||url)+'</a>');
+  return key;
+ };
+ // Convert Markdown images, ordinary links, and standalone HTTPS URLs to local preview links.
+ let out=String(text||'').replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+)(?:\s+"[^"]*")?\)/g,(_,alt,url)=>make(alt,url,true))
+  .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)(?:\s+"[^"]*")?\)/g,(_,label,url)=>make(label,url,false))
+  .replace(/(^|[\s(])(https:\/\/[^\s<>"'\])]+)(?=$|[\s)])/g,(_,space,url)=>space+make(url,url,false));
+ out=esc(out).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+ tokens.forEach((markup,i)=>{out=out.replace('HISTORYTOKEN'+i+'END',markup);});
+ return out;
+}
 function formatTempleHistoryText(source){
- return String(source||'').split(/\n{2,}/).map(block=>{
-  const lines=block.split('\n').map(line=>{
-   const safe=esc(line).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
-   const heading=safe.match(/^(#{1,4})\s+(.+)$/);
-   if(heading)return '<h'+Math.min(4,heading[1].length+1)+'>'+heading[2]+'</h'+Math.min(4,heading[1].length+1)+'>';
-   return safe;
-  });
-  return lines.every(line=>/^<h[2-4]>/.test(line))?lines.join(''): '<p>'+lines.join('<br>')+'</p>';
+ const value=String(source||'');
+ // Rich HTML is already sanitized by TempleRich; link clicks are intercepted below.
+ if(value.startsWith('[[rich-html]]'))return TempleRich.html(value);
+ return value.split(/\n{2,}/).map(block=>{
+  const lines=block.split('\n');
+  if(lines.every(line=>/^\s*#{1,4}\s/.test(line)))return lines.map(line=>{const m=line.match(/^\s*(#{1,4})\s+(.+)$/);const tag='h'+Math.min(4,m[1].length+1);return '<'+tag+'>'+historyInlineMarkdown(m[2])+'</'+tag+'>';}).join('');
+  if(lines.every(line=>/^\s*[-*]\s+/.test(line)))return '<ul>'+lines.map(line=>'<li>'+historyInlineMarkdown(line.replace(/^\s*[-*]\s+/,''))+'</li>').join('')+'</ul>';
+  if(lines.every(line=>/^\s*\d+[.)]\s+/.test(line)))return '<ol>'+lines.map(line=>'<li>'+historyInlineMarkdown(line.replace(/^\s*\d+[.)]\s+/,''))+'</li>').join('')+'</ol>';
+  return '<p>'+lines.map(line=>{const m=line.match(/^\s*(#{1,4})\s+(.+)$/);if(m){const tag='h'+Math.min(4,m[1].length+1);return '</p><'+tag+'>'+historyInlineMarkdown(m[2])+'</'+tag+'><p>';}return historyInlineMarkdown(line);}).join('<br>')+'</p>';
  }).join('');
+}
+function closeHistoryPreview(){
+ const preview=$('historyPreview');if(!preview)return;
+ preview.hidden=true;$('templeHistoryDialog').classList.remove('history-preview-active');
+ $('historyPreviewMedia').replaceChildren();
+ $('historyPreviewStatus').textContent='';
+ $('historyPreviewTitle').textContent='Preview';
+ $('historyDialogClose').focus({preventScroll:true});
+}
+function openHistoryPreview(input,title){
+ const url=safeHistoryURL(input);if(!url)return;
+ const kind=historyPreviewKind(url),body=$('historyPreviewMedia');
+ const preview=$('historyPreview');preview.hidden=false;
+ $('templeHistoryDialog').classList.add('history-preview-active');
+ $('historyPreviewTitle').textContent=String(title||'Temple history link').slice(0,120);
+ $('historyPreviewStatus').textContent='';
+ body.replaceChildren();
+ const external=$('historyPreviewExternal');external.href=url;
+ // The fallback is deliberately inside the popup; normal click never leaves the website.
+ external.hidden=kind==='image';
+ if(kind==='image'){
+  const img=document.createElement('img');img.alt=title||'Temple history image';img.src=url;img.referrerPolicy='no-referrer';
+  img.onerror=()=>{$('historyPreviewStatus').textContent='The image could not be loaded. Its host may block embedding.';external.hidden=false;};body.append(img);
+ }else{
+  const frame=document.createElement('iframe');frame.title=title||'Temple history preview';frame.loading='eager';frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.setAttribute('allow','fullscreen; autoplay; encrypted-media; picture-in-picture');
+  frame.allowFullscreen=true;
+  const embed=kind==='map'?historyMapEmbed(url):kind==='youtube'?historyYoutubeEmbed(url):/drive\.google\.com$/.test(new URL(url).hostname)?url.replace(/\/view(?:\?.*)?$/,'/preview'):url;
+  if(!embed){$('historyPreviewStatus').textContent='This link cannot be embedded.';}else{frame.src=embed;body.append(frame);}
+  $('historyPreviewStatus').textContent=kind==='website'?'Some websites disable embedded viewing. If the page stays blank, use the fallback link below.':kind==='map'?'Map preview. Directions and map controls depend on the provider.':'';
+ }
+ $('historyPreviewBack').focus({preventScroll:true});
 }
 function showTempleHistory(index){
  const record=historyState.records[index];if(!record)return;
- historyState.index=index;historyState.slide=0;
+ closeHistoryPreview();historyState.index=index;historyState.slide=0;
  $('historyDialogTitle').textContent=record.title;
  $('historyDialogText').innerHTML=formatTempleHistoryText(record.fullText||record.shortText||'');
  paintTempleHistory();$('templeHistoryDialog').showModal();
@@ -843,8 +922,18 @@ function paintTempleHistory(){
  $('historyDialogPhoto').innerHTML=photos.length?'<div class="history-large-photo"><img alt="'+esc(r.title)+'" src="'+esc(thumbnail(photos[i].media))+'" data-drive="'+esc(photos[i].id)+'"></div>'+(photos.length>1?'<div class="history-photo-controls"><button type="button" data-history-move="-1">← Previous</button><span>'+(i+1)+' / '+photos.length+'</span><button type="button" data-history-move="1">Next →</button></div>':''):(historyImage(r)?'<div class="history-large-photo"><img src="'+esc(historyImage(r))+'" alt="Illustrative artwork for '+esc(r.title)+'"><span class="heritage-art-label">Artistic illustration</span></div>':'<div class="history-image-placeholder">🛕</div>');
  hydrateDriveImages();
 }
-$('historyDialogClose').onclick=()=>$('templeHistoryDialog').close();
-$('templeHistoryDialog').addEventListener('click',e=>{if(e.target===$('templeHistoryDialog')){$('templeHistoryDialog').close();return;}const b=e.target.closest('[data-history-move]');if(b){const r=historyState.records[historyState.index],len=r.photos.length;historyState.slide=(historyState.slide+Number(b.dataset.historyMove)+len)%len;paintTempleHistory();}});
+$('historyDialogClose').onclick=()=>{closeHistoryPreview();$('templeHistoryDialog').close();};
+$('historyPreviewBack').onclick=closeHistoryPreview;
+$('templeHistoryDialog').addEventListener('close',closeHistoryPreview);
+$('templeHistoryDialog').addEventListener('cancel',e=>{if(!$('historyPreview').hidden){e.preventDefault();closeHistoryPreview();}});
+$('templeHistoryDialog').addEventListener('click',e=>{
+ if(e.target===$('templeHistoryDialog')){$('templeHistoryDialog').close();return;}
+ const previewLink=e.target.closest('#historyDialogText a[href]');
+ if(previewLink){e.preventDefault();openHistoryPreview(previewLink.href,previewLink.textContent.trim()||previewLink.querySelector('img')?.alt||'Temple history link');return;}
+ const photo=e.target.closest('.history-large-photo img');
+ if(photo){const r=historyState.records[historyState.index],p=r.photos?.[historyState.slide];const target=p?.id?'https://drive.google.com/file/d/'+encodeURIComponent(p.id)+'/view':photo.currentSrc||photo.src;openHistoryPreview(target,r.title);return;}
+ const b=e.target.closest('[data-history-move]');if(b){const r=historyState.records[historyState.index],len=r.photos.length;historyState.slide=(historyState.slide+Number(b.dataset.historyMove)+len)%len;paintTempleHistory();}
+});
 document.addEventListener('click',e=>{
  if(e.target.closest('#galleryOpenAll')){if(galleryViewerItems.length)openGalleryViewer(0);return;}
  const more=e.target.closest('#historySeeMore');
