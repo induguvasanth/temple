@@ -848,35 +848,92 @@ function historyYoutubeEmbed(url){
  else if(/(^|\.)youtube\.com$/.test(h))id=u.searchParams.get('v')||u.pathname.match(/^\/(?:live|shorts|embed)\/([a-zA-Z0-9_-]{11})/)?.[1];
  return /^[a-zA-Z0-9_-]{11}$/.test(id||'')?'https://www.youtube-nocookie.com/embed/'+id+'?rel=0':'';
 }
-function historyInlineMarkdown(text){
+function historyUrlIsImageLink(target){
+ try {const u=new URL(target);return historyIsImage(target)||u.hostname==='images.openai.com'||u.hostname==='commons.wikimedia.org'&&/\/wiki\/File:/.test(u.pathname);}catch{return false;}
+}
+function historyImageSource(target){
+ try {const u=new URL(target);if(u.hostname==='commons.wikimedia.org'&&/\/wiki\/File:/.test(u.pathname))return 'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(decodeURIComponent(u.pathname.split('/').pop()).replace(/^File:/,''));return u.href;}catch{return '';}
+}
+function historyLinkedImage(label,target){
+ const src=historyImageSource(target);
+ return '<figure class="history-pasted-figure"><a href="'+esc(target)+'" data-history-preview="1" class="history-inline-image"><img src="'+esc(src)+'" alt="'+esc(label||'Temple photograph')+'" loading="lazy"><span>'+esc(label||'View temple photograph')+'</span></a></figure>';
+}
+function historyLinkedMap(label,target){
+ const embed=historyMapEmbed(target);
+ return '<figure class="history-map-card"><figcaption>📍 '+esc(label||'Map & directions')+'</figcaption><iframe loading="lazy" title="'+esc(label||'Temple location map')+'" src="'+esc(embed)+'" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><a href="'+esc(target)+'" class="history-content-link" data-history-preview="1">View full map in this popup ↗</a></figure>';
+}
+function historyInlineMarkdown(text,context){
  const tokens=[];
- const make=(label,target,img)=>{
-  const url=safeHistoryURL(target.replace(/&amp;/g,'&'));
-  if(!url)return esc(label);
-  const key='HISTORYTOKEN'+tokens.length+'END';
-  tokens.push(img?'<a href="'+esc(url)+'" data-history-preview="1" class="history-inline-image"><img src="'+esc(url)+'" alt="'+esc(label||'Temple history image')+'" loading="lazy" referrerpolicy="no-referrer"><span>🔍 View image</span></a>':'<a href="'+esc(url)+'" data-history-preview="1" class="history-content-link">'+esc(label||url)+'</a>');
-  return key;
- };
- // Convert Markdown images, ordinary links, and standalone HTTPS URLs to local preview links.
- let out=String(text||'').replace(/!\[([^\]]*)\]\((https:\/\/[^\s)]+)(?:\s+"[^"]*")?\)/g,(_,alt,url)=>make(alt,url,true))
-  .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)(?:\s+"[^"]*")?\)/g,(_,label,url)=>make(label,url,false))
-  .replace(/(^|[\s(])(https:\/\/[^\s<>"'\])]+)(?=$|[\s)])/g,(_,space,url)=>space+make(url,url,false));
- out=esc(out).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+ const insert=(markup)=>{const key='HISTORYTOKEN'+tokens.length+'END';tokens.push(markup);return key;};
+ let raw=String(text||'');
+ // Links are escaped once, after detecting Markdown. A labelled image URL pasted from ChatGPT
+ // becomes a real figure, rather than plain text that requires another click.
+ raw=raw.replace(/!?\[([^\]]*)\]\((https:\/\/[^\s)]+)(?:\s+"[^"]*")?\)/g,(_whole,label,url)=>{
+  const safe=safeHistoryURL(url.replace(/&amp;/g,'&'));
+  if(!safe)return label;
+  if(historyUrlIsImageLink(safe))return insert(historyLinkedImage(label,safe));
+  if(historyIsMap(safe)&&context==='block')return insert(historyLinkedMap(label,safe));
+  return insert('<a href="'+esc(safe)+'" data-history-preview="1" class="history-content-link">'+esc(label||safe)+'</a>');
+ });
+ // Convert bare HTTPS URLs too, without reprocessing URLs inside inserted HTML.
+ raw=raw.replace(/(^|[\s(])(https:\/\/[^\s<>"'\])]+)(?=$|[\s)])/g,(_all,space,url)=>{
+  const safe=safeHistoryURL(url);if(!safe)return space+url;
+  if(historyUrlIsImageLink(safe)&&context==='block')return space+insert(historyLinkedImage('Temple photograph',safe));
+  if(historyIsMap(safe)&&context==='block')return space+insert(historyLinkedMap('View route',safe));
+  return space+insert('<a href="'+esc(safe)+'" data-history-preview="1" class="history-content-link">'+esc(safe)+'</a>');
+ });
+ let out=esc(raw).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g,'<em>$1</em>');
  tokens.forEach((markup,i)=>{out=out.replace('HISTORYTOKEN'+i+'END',markup);});
  return out;
 }
-function formatTempleHistoryText(source){
- const value=String(source||'');
- // Rich HTML is already sanitized by TempleRich; link clicks are intercepted below.
- if(value.startsWith('[[rich-html]]'))return TempleRich.html(value);
- return value.split(/\n{2,}/).map(block=>{
-  const lines=block.split('\n');
-  if(lines.every(line=>/^\s*#{1,4}\s/.test(line)))return lines.map(line=>{const m=line.match(/^\s*(#{1,4})\s+(.+)$/);const tag='h'+Math.min(4,m[1].length+1);return '<'+tag+'>'+historyInlineMarkdown(m[2])+'</'+tag+'>';}).join('');
-  if(lines.every(line=>/^\s*[-*]\s+/.test(line)))return '<ul>'+lines.map(line=>'<li>'+historyInlineMarkdown(line.replace(/^\s*[-*]\s+/,''))+'</li>').join('')+'</ul>';
-  if(lines.every(line=>/^\s*\d+[.)]\s+/.test(line)))return '<ol>'+lines.map(line=>'<li>'+historyInlineMarkdown(line.replace(/^\s*\d+[.)]\s+/,''))+'</li>').join('')+'</ol>';
-  return '<p>'+lines.map(line=>{const m=line.match(/^\s*(#{1,4})\s+(.+)$/);if(m){const tag='h'+Math.min(4,m[1].length+1);return '</p><'+tag+'>'+historyInlineMarkdown(m[2])+'</'+tag+'><p>';}return historyInlineMarkdown(line);}).join('<br>')+'</p>';
- }).join('');
+function historyIsDivider(line){return /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);}
+function historyTable(lines){
+ const rows=lines.filter(line=>!historyIsDivider(line)).map(line=>line.trim().replace(/^\||\|$/g,'').split('|').map(cell=>cell.trim()));
+ if(!rows.length)return '';
+ const header=rows.shift();
+ const cells=(row,tag)=>'<tr>'+row.map(cell=>'<'+tag+'>'+historyInlineMarkdown(cell)+'</'+tag+'>').join('')+'</tr>';
+ return '<div class="history-table-wrap"><table class="history-pasted-table"><thead>'+cells(header,'th')+'</thead><tbody>'+rows.map(row=>cells(row,'td')).join('')+'</tbody></table></div>';
 }
+function formatTempleHistoryText(source){
+ const value=String(source||'').trim();
+ if(value.startsWith('[[rich-html]]')){
+  // Markup from the Admin rich editor is sanitized; linked figures and tables are preserved.
+  return TempleRich.html(value);
+ }
+ const lines=value.replace(/\r\n?/g,'\n').split('\n');
+ const parts=[],paragraph=[];
+ const flush=()=>{if(!paragraph.length)return;const text=paragraph.splice(0).join(' ').trim();if(!text)return;
+  if(/^(?:!?\[[^\]]*\]\(https:\/\/[^\s)]+\)|https:\/\/\S+)$/.test(text)){
+   parts.push('<div class="history-media-block">'+historyInlineMarkdown(text,'block')+'</div>');
+  }else parts.push('<p>'+historyInlineMarkdown(text)+'</p>');
+ };
+ let i=0;
+ while(i<lines.length){const raw=lines[i],line=raw.trim();
+  if(!line){flush();i++;continue;}
+  // Standard Markdown tables pasted from ChatGPT, including GFM separator rows.
+  if(line.includes('|')&&i+1<lines.length&&historyIsDivider(lines[i+1])){
+   flush();const table=[line,lines[i+1]];i+=2;
+   while(i<lines.length&&lines[i].trim().includes('|'))table.push(lines[i++]);
+   parts.push(historyTable(table));continue;
+  }
+  const heading=line.match(/^(#{1,5})\s+(.+)$/);
+  if(heading){flush();const level=Math.min(4,heading[1].length+1);parts.push('<h'+level+'>'+historyInlineMarkdown(heading[2])+'</h'+level+'>');i++;continue;}
+  if(/^[-*_]{3,}$/.test(line)){flush();parts.push('<hr>');i++;continue;}
+  if(/^\s*[-*+]\s+/.test(raw)||/^\s*\d+[.)]\s+/.test(raw)){
+   flush();const ordered=/^\s*\d+[.)]\s+/.test(raw),li=[];
+   while(i<lines.length&&new RegExp(ordered?'^\\s*\\d+[.)]\\s+':'^\\s*[-*+]\\s+').test(lines[i])){
+    li.push('<li>'+historyInlineMarkdown(lines[i].trim().replace(ordered?/^\d+[.)]\s+/:/^[-*+]\s+/,''))+'</li>');i++;
+   }
+   parts.push('<'+(ordered?'ol':'ul')+'>'+li.join('')+'</'+(ordered?'ol':'ul')+'>');continue;
+  }
+  if(/^(?:!\[[^\]]*\]|\[[^\]]+\])\(https:\/\/[^\s)]+\)$/.test(line)||/^https:\/\/\S+$/.test(line)){
+   flush();parts.push('<div class="history-media-block">'+historyInlineMarkdown(line,'block')+'</div>');i++;continue;
+  }
+  paragraph.push(line);i++;
+ }
+ flush();return parts.join('\n');
+}
+
 function closeHistoryPreview(){
  const preview=$('historyPreview');if(!preview)return;
  preview.hidden=true;$('templeHistoryDialog').classList.remove('history-preview-active');
@@ -897,7 +954,7 @@ function openHistoryPreview(input,title){
  // The fallback is deliberately inside the popup; normal click never leaves the website.
  external.hidden=kind==='image';
  if(kind==='image'){
-  const img=document.createElement('img');img.alt=title||'Temple history image';img.src=url;img.referrerPolicy='no-referrer';
+  const img=document.createElement('img');img.alt=title||'Temple history image';img.src=historyImageSource(url);
   img.onerror=()=>{$('historyPreviewStatus').textContent='The image could not be loaded. Its host may block embedding.';external.hidden=false;};body.append(img);
  }else{
   const frame=document.createElement('iframe');frame.title=title||'Temple history preview';frame.loading='eager';frame.referrerPolicy='strict-origin-when-cross-origin';
@@ -914,7 +971,11 @@ function showTempleHistory(index){
  closeHistoryPreview();historyState.index=index;historyState.slide=0;
  $('historyDialogTitle').textContent=record.title;
  $('historyDialogText').innerHTML=formatTempleHistoryText(record.fullText||record.shortText||'');
+ const previousX=window.scrollX,previousY=window.scrollY;
  paintTempleHistory();$('templeHistoryDialog').showModal();
+ $('templeHistoryDialog').scrollTop=0;$('historyDialogText').scrollTop=0;
+ window.scrollTo({left:previousX,top:previousY,behavior:'instant'});
+ requestAnimationFrame(()=>window.scrollTo({left:previousX,top:previousY,behavior:'instant'}));
 }
 function paintTempleHistory(){
  const r=historyState.records[historyState.index];if(!r)return;
@@ -930,8 +991,10 @@ $('templeHistoryDialog').addEventListener('click',e=>{
  if(e.target===$('templeHistoryDialog')){$('templeHistoryDialog').close();return;}
  const previewLink=e.target.closest('#historyDialogText a[href]');
  if(previewLink){e.preventDefault();openHistoryPreview(previewLink.href,previewLink.textContent.trim()||previewLink.querySelector('img')?.alt||'Temple history link');return;}
+ const pasted=e.target.closest('#historyDialogText img');
+ if(pasted&&!pasted.closest('a')){e.preventDefault();openHistoryPreview(pasted.currentSrc||pasted.src,pasted.alt||'Temple photograph');return;}
  const photo=e.target.closest('.history-large-photo img');
- if(photo){const r=historyState.records[historyState.index],p=r.photos?.[historyState.slide];const target=p?.id?'https://drive.google.com/file/d/'+encodeURIComponent(p.id)+'/view':photo.currentSrc||photo.src;openHistoryPreview(target,r.title);return;}
+ if(photo && photo.closest('.history-large-photo')){const r=historyState.records[historyState.index],p=r.photos?.[historyState.slide];const target=p?.id?'https://drive.google.com/file/d/'+encodeURIComponent(p.id)+'/view':photo.currentSrc||photo.src;openHistoryPreview(target,r.title);return;}
  const b=e.target.closest('[data-history-move]');if(b){const r=historyState.records[historyState.index],len=r.photos.length;historyState.slide=(historyState.slide+Number(b.dataset.historyMove)+len)%len;paintTempleHistory();}
 });
 document.addEventListener('click',e=>{
