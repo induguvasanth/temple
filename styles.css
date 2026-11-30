@@ -1842,3 +1842,40 @@ html{scroll-padding-top:75px}
 .finance-public .amount-expense{color:#bd3046!important;font-weight:800}
 .finance-public .finance-popup-summary .amount-donation{color:#168447!important}
 .finance-public .finance-popup-summary .amount-expense{color:#bd3046!important}
+
+
+/* Receipt preview and donor history refinement */
+.receipt-view-dialog{width:min(900px,calc(100vw - 24px));max-width:none;max-height:94dvh;border:1px solid #e9d8c7;border-radius:19px;padding:0;background:#fffaf4;color:#462638;box-shadow:0 28px 85px #230b1a80;overflow:hidden}
+.receipt-view-dialog::backdrop{background:#1f0814b9}
+.receipt-view-header{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#650d31;color:#fff5e6;padding:12px 18px}
+.receipt-view-header h2{font:700 clamp(1.1rem,2vw,1.5rem) Georgia,serif;color:inherit;margin:0}
+.receipt-view-header button{font:inherit;border:1px solid #f5d9c0;color:#fff8e9;background:transparent;border-radius:9px;padding:7px 12px;cursor:pointer}
+.receipt-view-dialog iframe{width:100%;height:min(68dvh,650px);display:block;border:0;background:#f5eadc}
+.receipt-view-footer{padding:12px 18px;background:#fff7eb;border-top:1px solid #eedfcf}
+.receipt-view-footer a{font-weight:700;color:#7b153b;text-decoration:underline;text-underline-offset:2px}
+.receipt-privacy-note{padding:9px 18px;margin:0;font-size:.8rem;color:#785e62}
+.donor-overview-card,.donor-total-highlight{display:grid;gap:6px;padding:18px;border:1px solid #d2e2d5;border-radius:16px;background:linear-gradient(130deg,#effaf1,#ffffff);margin:15px 0}
+.donor-overview-card span,.donor-total-highlight span{font-weight:700;color:#315c45}
+.donor-overview-card strong,.donor-total-highlight strong{font-size:clamp(1.6rem,4vw,2.5rem)!important;color:#14633b!important}
+.donor-overview-card small,.donor-total-highlight small{font-size:.78rem;color:#6b736b}
+.donor-category-summary{border:1px solid #e9ddce;border-radius:13px;padding:12px 16px;background:#fffdf9;margin:15px 0}
+.donor-category-summary h3{margin:0 0 10px;font-size:1.14rem;color:#6a1533}
+.donor-category-summary>div{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:9px 0;border-top:1px solid #f0e5d7}
+.donor-category-summary>div span{min-width:0;overflow-wrap:anywhere}
+.donor-category-summary>div strong{white-space:nowrap;color:#14633b}
+.finance-admin-donor-link{padding:3px 0;border:0;background:none;text-decoration:underline;text-underline-offset:3px;color:#80183a;font-weight:700;text-align:left;cursor:pointer}
+@media(max-width:540px){.receipt-view-dialog{width:calc(100vw - 12px)}.receipt-view-dialog iframe{height:62dvh}.donor-category-summary>div{font-size:.85rem}}
+
+/* Finance category details: consistent green donations / red expenses */
+.finance-public .finance-detail-table td.amount-donation,
+.finance-public .finance-detail-table .amount-donation,
+.finance-public .finance-popup-summary .amount-donation,
+.finance-public .finance-mini-totals .amount-donation,
+.finance-public .public-finance-stats .amount-donation{color:#137d43!important;font-weight:800!important;font-variant-numeric:tabular-nums}
+.finance-public .finance-detail-table td.amount-expense,
+.finance-public .finance-detail-table .amount-expense,
+.finance-public .finance-popup-summary .amount-expense,
+.finance-public .finance-mini-totals .amount-expense,
+.finance-public .public-finance-stats .amount-expense{color:#ba2b42!important;font-weight:800!important;font-variant-numeric:tabular-nums}
+.finance-public .finance-detail-table td.amount-donation,
+.finance-public .finance-detail-table td.amount-expense{white-space:nowrap}
