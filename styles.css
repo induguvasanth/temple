@@ -1917,3 +1917,27 @@ html{scroll-padding-top:75px}
 .devotee-theme .temple-visits{display:inline-flex;gap:6px;align-items:center;color:#fbe4c8;font-size:.87rem;font-weight:500}
 .devotee-theme .temple-visits strong{font-variant-numeric:tabular-nums;color:#ffdb98}
 @media(max-width:720px){.devotee-theme .about-story-grid{grid-template-columns:1fr}.devotee-theme .about-story-card{padding:16px}.devotee-theme .about-story-photo{min-height:175px;max-height:370px}.devotee-theme .about-story-photo img{max-height:350px!important}.devotee-theme .about-story-body{max-height:560px}.devotee-theme .footer-end{justify-content:flex-start;gap:14px}}
+
+/* Temple History: inline image, webpage, PDF and map preview, without leaving the popup */
+#historyDialogText a.history-content-link{color:#7a153b;text-decoration:underline;text-underline-offset:3px;font-weight:650;overflow-wrap:anywhere;cursor:pointer}
+#historyDialogText a.history-content-link:hover{color:#ad5d1a}
+#historyDialogText .history-inline-image{display:inline-flex;flex-direction:column;gap:5px;vertical-align:middle;max-width:min(100%,320px);text-decoration:none;color:#7a153b;margin:.55rem 0;cursor:zoom-in}
+#historyDialogText .history-inline-image img{display:block;max-width:100%;max-height:215px;object-fit:contain;border:1px solid #eddcc7;border-radius:12px;background:#fff}
+#historyDialogText .history-inline-image span{font-size:.8rem;font-weight:650}
+#historyDialogText ul,#historyDialogText ol{margin:.6rem 0 1.2rem;padding-left:1.5rem;line-height:1.8}
+.history-large-photo img{cursor:zoom-in}
+.temple-history-dialog{position:relative}
+.temple-history-dialog.history-preview-active{height:min(88vh,860px);max-height:88vh;overflow:hidden}
+.history-preview[hidden]{display:none!important}
+.history-preview{position:absolute;inset:0;z-index:10;background:#fffaf3;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.history-preview-heading{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid #ead5ba;background:#fff6e9;flex-shrink:0}
+.history-preview-heading strong{font:700 1rem Arial,Helvetica,sans-serif;color:#6e1435;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#historyPreviewBack{padding:9px 13px;border:1px solid #d8b886;border-radius:10px;color:#6e1435;background:#fff;cursor:pointer;white-space:nowrap;font-weight:700}
+.history-preview-media{flex:1;display:grid;place-items:center;min-height:0;overflow:auto;background:#f3e9dc}
+.history-preview-media img{max-width:100%;max-height:100%;object-fit:contain}
+.history-preview-media iframe{width:100%;height:100%;min-height:260px;border:0;background:#fff}
+.history-preview-status{font-size:.8rem;color:#705c50;line-height:1.45;margin:0;padding:9px 16px;text-align:center}
+.history-preview-status:empty{display:none}
+.history-preview-external{display:block;text-align:center;padding:10px 14px;color:#6e1435;text-decoration:underline;font-weight:700;border-top:1px solid #ead5ba}
+.history-preview-external[hidden]{display:none}
+@media(max-width:600px){.temple-history-dialog{width:97vw}.history-preview-heading{padding:9px 10px}.history-preview-media iframe{min-height:180px}#historyDialogText{padding:14px 16px}}
