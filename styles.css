@@ -1830,3 +1830,15 @@ html{scroll-padding-top:75px}
 @media(max-width:980px){.finance-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:700px){.devotee-theme .temple-extras{grid-template-columns:1fr!important}.devotee-theme .temple-extras>.calendar-panel,.devotee-theme .temple-extras>.audio-panel{min-height:0!important}.finance-summary-grid{grid-template-columns:1fr!important}.finance-three-summary{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.finance-category-image *{transition:none!important}}
+
+/* Finance category detail: category media remains above the transaction ledger. */
+.finance-dialog-gallery{max-width:580px;margin:0 auto 18px;padding:10px;border:1px solid #ead4bc;background:linear-gradient(145deg,#fff9ef,#f5e5d2);border-radius:18px}
+.finance-dialog-gallery-frame{height:clamp(180px,29vw,290px);display:flex;align-items:center;justify-content:center;background:#f9f0e4;border-radius:13px;overflow:hidden}
+.finance-dialog-gallery-frame img{display:block;width:100%;height:100%;object-fit:contain}
+.finance-dialog-gallery-controls{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 3px 0}
+.finance-dialog-gallery-controls button{border:1px solid #ddc8ad;background:#fffaf2;color:#65112d;border-radius:9px;font-weight:700;padding:8px 12px}
+.finance-dialog-gallery-controls span{font-size:.8rem;color:#765a4b}
+.finance-public .amount-donation{color:#168447!important;font-weight:800}
+.finance-public .amount-expense{color:#bd3046!important;font-weight:800}
+.finance-public .finance-popup-summary .amount-donation{color:#168447!important}
+.finance-public .finance-popup-summary .amount-expense{color:#bd3046!important}
