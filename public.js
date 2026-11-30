@@ -315,7 +315,7 @@ function render(data) {
         const donorInfo=group.donorHistory?'<div class="donor-overview-card"><span>🙏 Total donated to the temple (approved records)</span><strong class="amount-donation">'+money(group.donations)+'</strong><small>'+group.records.length+' published donation record(s) · '+new Set(group.records.map(r=>String(r.category||'General').split(' / ')[0])).size+' categor'+(new Set(group.records.map(r=>String(r.category||'General').split(' / ')[0])).size===1?'y':'ies')+'</small></div>':'';
         $('financeDialogBody').innerHTML=donorInfo+popupCarousel+(group.donorHistory?'':'<div class="finance-popup-summary finance-three-summary"><span>🙏 Donations <strong class="amount-donation">'+money(group.donations)+'</strong></span><span>🧾 Expenses <strong class="amount-expense">'+money(group.expenses)+'</strong></span><span>⚖️ Net <strong>'+money(group.donations-group.expenses)+'</strong></span></div>')+
         '<div class="finance-detail-controls"><label>Search transactions<input id="financeDetailSearch" type="search" placeholder="Search date, purpose, details…"></label><label>Order<select id="financeDetailSort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></div>'+
-        '<div class="finance-detail-scroll"><table class="finance-detail-table"><thead><tr><th>Date</th><th>Donor / Details</th><th>Purpose (Subcategory)</th><th>Donations</th><th>Expenses</th><th>Receipt / Details</th></tr></thead><tbody id="financeDetailRows"></tbody></table></div><p id="financeDetailCount" class="finance-detail-count"></p>';
+        '<div class="finance-detail-scroll"><table class="finance-detail-table"><thead><tr><th>Date</th><th>'+(group.donorHistory?'Main Category':'Donor / Details')+'</th><th>Purpose (Subcategory)</th><th>Donations</th><th>Expenses</th><th>Receipt / Details</th></tr></thead><tbody id="financeDetailRows"></tbody></table></div><p id="financeDetailCount" class="finance-detail-count"></p>';
         hydrateDriveImages();
         const updateRows=()=>{
           const q=$('financeDetailSearch').value.trim().toLowerCase();
@@ -325,7 +325,7 @@ function render(data) {
             const donor=r.donorName&&r.donorKey?'<button class="finance-donor-link" type="button" data-donor="'+esc(r.donorKey)+'">'+esc(r.donorName)+'</button>':(r.type==='Donation'?'Anonymous / private donor':'Temple expenditure');
             const category=String(r.category||'General');const purpose=category.includes(' / ')?category.split(' / ').slice(1).join(' / '):category;
             const attachment=r.receipt?.url?'<button type="button" class="mini-button finance-receipt-link" data-public-receipt="'+esc(r.receipt.url)+'">📎 View receipt</button>':(r.publicNote?'<span class="finance-detail-note">'+esc(r.publicNote)+'</span>':'—');
-            return '<tr><td>'+esc(r.date||'—')+'</td><td>'+donor+'</td><td>'+esc(purpose)+'</td><td class="finance-detail-amount amount-donation">'+(r.type==='Donation'?money(r.amountPaise):'—')+'</td><td class="finance-detail-amount amount-expense">'+(r.type==='Expense'?money(r.amountPaise):'—')+'</td><td>'+attachment+'</td></tr>';
+            return '<tr><td>'+esc(r.date||'—')+'</td><td>'+(group.donorHistory?'<strong class="finance-donor-main-category">'+esc(category.split(' / ')[0])+'</strong>':donor)+'</td><td>'+esc(purpose)+'</td><td class="finance-detail-amount amount-donation">'+(r.type==='Donation'?money(r.amountPaise):'—')+'</td><td class="finance-detail-amount amount-expense">'+(r.type==='Expense'?money(r.amountPaise):'—')+'</td><td>'+attachment+'</td></tr>';
           }).join(''):'<tr><td colspan="6">No matching transactions.</td></tr>';
           $('financeDetailCount').textContent=records.length+' transactions';
         };
@@ -954,7 +954,6 @@ function openPublicReceipt(receiptUrl){
   const preview=id&&/^[a-zA-Z0-9_-]+$/.test(id)?'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/preview':parsed.href;
   const dialog=document.getElementById('publicReceiptDialog');
   document.getElementById('publicReceiptFrame').src=preview;
-  document.getElementById('publicReceiptExternal').href=parsed.href;
   dialog.showModal();
 }
 function closePublicReceipt(){const d=document.getElementById('publicReceiptDialog');d.close();document.getElementById('publicReceiptFrame').src='about:blank';}
