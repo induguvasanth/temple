@@ -297,7 +297,7 @@ function render(data) {
       const media=Array.isArray(data.financeCategoryImages)?data.financeCategoryImages:[];
       const imageFor=group=>media.filter(p=>p.category===group.name||categoryRoot(p.category)===group.name);
       const publishedNames=new Map();
-      for(const r of finance){if(r.donorKey&&r.donorName){if(!publishedNames.has(r.donorKey))publishedNames.set(r.donorKey,[]);publishedNames.get(r.donorKey).push(r);}}
+      for(const r of finance){if(r.type==='Donation'&&r.donorKey&&r.donorName){if(!publishedNames.has(r.donorKey))publishedNames.set(r.donorKey,[]);publishedNames.get(r.donorKey).push(r);}}
       const totals=finance.reduce((sum,r)=>{sum[r.type]+=Number(r.amountPaise)||0;return sum;},{Donation:0,Expense:0});
       $('sections').innerHTML=`<section class="public-donations finance-public"><div class="finance-heading"><div><p class="finance-kicker">TEMPLE FINANCIAL OVERVIEW</p><h2>Donations & Expenses</h2><p class="muted">Category-wise contributions, spending and balances.</p></div><span class="finance-readonly">🔒 Read-only public view</span></div>
         <div class="public-finance-stats"><div class="finance-stat-card donation"><span>🙏 Total donations</span><strong class="amount-donation">${money(totals.Donation)}</strong></div><div class="finance-stat-card expense"><span>🧾 Total expenses</span><strong class="amount-expense">${money(totals.Expense)}</strong></div><div class="finance-stat-card balance"><span>⚖️ Net balance</span><strong>${money(totals.Donation-totals.Expense)}</strong></div></div>
@@ -309,10 +309,11 @@ function render(data) {
       const dialog=$('financeDialog');$('financeDialogClose').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
       function openRecords(group,title){
         $('financeDialogTitle').textContent=title||group.name;
-        const categoryPhotos=imageFor(group);
+        const categoryPhotos=group.donorHistory?[]:imageFor(group);
         const currentPhoto=categoryPhotos[0];
         const popupCarousel=categoryPhotos.length?'<div class="finance-dialog-gallery" id="financeDialogGallery" data-position="0"><div class="finance-dialog-gallery-frame"><img alt="'+esc(group.name)+' category photo" src="'+esc(thumbnail(currentPhoto.media))+'" data-drive="'+esc(currentPhoto.id)+'" loading="lazy"></div>'+(categoryPhotos.length>1?'<div class="finance-dialog-gallery-controls"><button type="button" data-category-photo-move="-1" aria-label="Previous category photo">‹ Previous</button><span class="finance-dialog-slide-count">1 / '+categoryPhotos.length+'</span><button type="button" data-category-photo-move="1" aria-label="Next category photo">Next ›</button></div>':'')+'</div>':'';
-        $('financeDialogBody').innerHTML=popupCarousel+'<div class="finance-popup-summary finance-three-summary"><span>🙏 Donations <strong class="amount-donation">'+money(group.donations)+'</strong></span><span>🧾 Expenses <strong class="amount-expense">'+money(group.expenses)+'</strong></span><span>⚖️ Net <strong>'+money(group.donations-group.expenses)+'</strong></span></div>'+
+        const donorInfo=group.donorHistory?'<div class="donor-overview-card"><span>🙏 Total donated to the temple (approved records)</span><strong class="amount-donation">'+money(group.donations)+'</strong><small>'+group.records.length+' published donation record(s) · '+new Set(group.records.map(r=>String(r.category||'General').split(' / ')[0])).size+' categor'+(new Set(group.records.map(r=>String(r.category||'General').split(' / ')[0])).size===1?'y':'ies')+'</small></div>':'';
+        $('financeDialogBody').innerHTML=donorInfo+popupCarousel+(group.donorHistory?'':'<div class="finance-popup-summary finance-three-summary"><span>🙏 Donations <strong class="amount-donation">'+money(group.donations)+'</strong></span><span>🧾 Expenses <strong class="amount-expense">'+money(group.expenses)+'</strong></span><span>⚖️ Net <strong>'+money(group.donations-group.expenses)+'</strong></span></div>')+
         '<div class="finance-detail-controls"><label>Search transactions<input id="financeDetailSearch" type="search" placeholder="Search date, purpose, details…"></label><label>Order<select id="financeDetailSort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></div>'+
         '<div class="finance-detail-scroll"><table class="finance-detail-table"><thead><tr><th>Date</th><th>Donor / Details</th><th>Purpose (Subcategory)</th><th>Donations</th><th>Expenses</th><th>Receipt / Details</th></tr></thead><tbody id="financeDetailRows"></tbody></table></div><p id="financeDetailCount" class="finance-detail-count"></p>';
         hydrateDriveImages();
@@ -323,14 +324,14 @@ function render(data) {
           $('financeDetailRows').innerHTML=records.length?records.map(r=>{
             const donor=r.donorName&&r.donorKey?'<button class="finance-donor-link" type="button" data-donor="'+esc(r.donorKey)+'">'+esc(r.donorName)+'</button>':(r.type==='Donation'?'Anonymous / private donor':'Temple expenditure');
             const category=String(r.category||'General');const purpose=category.includes(' / ')?category.split(' / ').slice(1).join(' / '):category;
-            const attachment=r.receipt?.url?'<a class="mini-button finance-receipt-link" href="'+esc(r.receipt.url)+'" target="_blank" rel="noopener noreferrer">📎 Receipt ↗</a>':(r.publicNote?'<span class="finance-detail-note">'+esc(r.publicNote)+'</span>':'—');
+            const attachment=r.receipt?.url?'<button type="button" class="mini-button finance-receipt-link" data-public-receipt="'+esc(r.receipt.url)+'">📎 View receipt</button>':(r.publicNote?'<span class="finance-detail-note">'+esc(r.publicNote)+'</span>':'—');
             return '<tr><td>'+esc(r.date||'—')+'</td><td>'+donor+'</td><td>'+esc(purpose)+'</td><td class="finance-detail-amount amount-donation">'+(r.type==='Donation'?money(r.amountPaise):'—')+'</td><td class="finance-detail-amount amount-expense">'+(r.type==='Expense'?money(r.amountPaise):'—')+'</td><td>'+attachment+'</td></tr>';
           }).join(''):'<tr><td colspan="6">No matching transactions.</td></tr>';
           $('financeDetailCount').textContent=records.length+' transactions';
         };
         $('financeDetailSearch').oninput=updateRows;$('financeDetailSort').onchange=updateRows;updateRows();if(!dialog.open)dialog.showModal();
       }
-      $('financeDialogBody').addEventListener('click',event=>{const move=event.target.closest('[data-category-photo-move]');if(move){const current=$('financeDialogGallery');if(!current)return;const selected=groups.find(g=>g.name===$('financeDialogTitle').textContent);if(!selected)return;const photos=imageFor(selected);if(!photos.length)return;const index=((Number(current.dataset.position||0)+Number(move.dataset.categoryPhotoMove))%photos.length+photos.length)%photos.length;current.dataset.position=index;const picture=current.querySelector('img');picture.src=thumbnail(photos[index].media);picture.dataset.drive=photos[index].id;current.querySelector('.finance-dialog-slide-count').textContent=(index+1)+' / '+photos.length;hydrateDriveImages();return;}const b=event.target.closest('[data-donor]');if(!b)return;const records=publishedNames.get(b.dataset.donor);if(!records)return;const title=records[0].donorName+' · Public donation history';const total=records.reduce((n,r)=>n+Number(r.amountPaise||0),0);openRecords({name:title,records,donations:total,expenses:0},title);});
+      $('financeDialogBody').addEventListener('click',event=>{const receipt=event.target.closest('[data-public-receipt]');if(receipt){event.preventDefault();openPublicReceipt(receipt.dataset.publicReceipt);return;}const move=event.target.closest('[data-category-photo-move]');if(move){const current=$('financeDialogGallery');if(!current)return;const selected=groups.find(g=>g.name===$('financeDialogTitle').textContent);if(!selected)return;const photos=imageFor(selected);if(!photos.length)return;const index=((Number(current.dataset.position||0)+Number(move.dataset.categoryPhotoMove))%photos.length+photos.length)%photos.length;current.dataset.position=index;const picture=current.querySelector('img');picture.src=thumbnail(photos[index].media);picture.dataset.drive=photos[index].id;current.querySelector('.finance-dialog-slide-count').textContent=(index+1)+' / '+photos.length;hydrateDriveImages();return;}const b=event.target.closest('[data-donor]');if(!b)return;const records=publishedNames.get(b.dataset.donor);if(!records)return;const title=records[0].donorName+' · Donations across all categories';const total=records.reduce((n,r)=>n+Number(r.amountPaise||0),0);openRecords({name:title,records,donations:total,expenses:0,donorHistory:true},title);});
       const update=()=>{
         const q=$('donationSearch').value.trim().toLowerCase(),selected=$('donationCategory').value;
         const visible=groups.map((g,i)=>({...g,index:i})).filter(g=>(!q||g.name.toLowerCase().includes(q))&&(!selected||g.name===selected));
@@ -941,3 +942,22 @@ liveDialog.addEventListener('close',()=>{$('liveTVDialogGrid').replaceChildren()
 
 // Rebuild the selected player when expanded so YouTube embeds measure the visible panel.
 // The devotional player is always visible; only the gallery controls collapse.
+
+
+function openPublicReceipt(receiptUrl){
+  const urlValue=String(receiptUrl||'');let parsed;
+  try{parsed=new URL(urlValue,location.href);}catch{return;}
+  if(parsed.protocol!=='https:')return;
+  const allowed=['drive.google.com','docs.google.com'];
+  if(!allowed.includes(parsed.hostname))return;
+  const id=parsed.pathname.match(/\/d\/([\w-]+)/)?.[1]||parsed.searchParams.get('id');
+  const preview=id&&/^[a-zA-Z0-9_-]+$/.test(id)?'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/preview':parsed.href;
+  const dialog=document.getElementById('publicReceiptDialog');
+  document.getElementById('publicReceiptFrame').src=preview;
+  document.getElementById('publicReceiptExternal').href=parsed.href;
+  dialog.showModal();
+}
+function closePublicReceipt(){const d=document.getElementById('publicReceiptDialog');d.close();document.getElementById('publicReceiptFrame').src='about:blank';}
+document.getElementById('publicReceiptClose').addEventListener('click',closePublicReceipt);
+document.getElementById('publicReceiptDialog').addEventListener('click',event=>{if(event.target===event.currentTarget)closePublicReceipt();});
+document.getElementById('publicReceiptDialog').addEventListener('close',()=>{document.getElementById('publicReceiptFrame').src='about:blank';});
