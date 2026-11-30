@@ -1879,3 +1879,17 @@ html{scroll-padding-top:75px}
 .finance-public .public-finance-stats .amount-expense{color:#ba2b42!important;font-weight:800!important;font-variant-numeric:tabular-nums}
 .finance-public .finance-detail-table td.amount-donation,
 .finance-public .finance-detail-table td.amount-expense{white-space:nowrap}
+
+/* 2026-11-30 header and donor-history visual refinement */
+.devotee-theme .mast .wrap{min-width:0;gap:14px;align-items:center}
+.devotee-theme .mast .brand{min-width:0;max-width:100%;flex:1}
+.devotee-theme .brand-text{min-width:0;max-width:100%}
+.devotee-theme .brand-text strong{overflow-wrap:normal;word-break:normal;hyphens:none;text-wrap:balance;line-height:1.23!important;letter-spacing:-.018em}
+.devotee-theme .hero-copy,.devotee-theme .hero-copy-content{min-width:0}
+.devotee-theme #temple{overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important;text-wrap:balance}
+.devotee-theme .temple-panel-title h2,.devotee-theme .extras-heading h2,.devotee-theme .finance-heading h2,.devotee-theme .finance-dialog-top h2{line-height:1.22!important;text-wrap:balance;overflow-wrap:normal;word-break:normal}
+.finance-donor-main-category{font-weight:750;color:#671b37;white-space:normal;line-height:1.45}
+.finance-detail-scroll{max-width:100%;overflow:auto;-webkit-overflow-scrolling:touch}
+.finance-dialog-top{align-items:flex-start}
+.finance-dialog-top h2{min-width:0;font-size:clamp(1.15rem,2vw,1.55rem)!important}
+@media(max-width:760px){.devotee-theme .brand-text strong{font-size:clamp(1.08rem,4.2vw,1.42rem)!important}.devotee-theme #temple{font-size:clamp(1.9rem,6vw,2.65rem)!important}.finance-dialog{max-width:calc(100vw - 16px);padding:13px!important}}
