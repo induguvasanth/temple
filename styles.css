@@ -1980,3 +1980,15 @@ html{scroll-padding-top:75px}
  #historyDialogText .history-inline-image img{max-height:220px!important}
 }
 @media(max-width:440px){.devotee-theme .temple-history-cards{grid-template-columns:1fr!important}.devotee-theme .temple-history-card>img,.devotee-theme .temple-history-card>.history-image-placeholder{height:155px!important;max-height:155px!important}}
+
+/* Donor history: approved temple-wide totals and category-wise breakdown */
+.finance-dialog .donor-category-summary{padding:16px 18px;margin:0 0 13px;border:1px solid #eadacb;border-radius:16px;background:#fffaf3}
+.finance-dialog .donor-category-summary h3{margin:0 0 12px;color:#701631;font:700 clamp(1rem,2vw,1.17rem) Georgia,serif}
+.finance-dialog .donor-category-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.finance-dialog .donor-category-total{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid #e9ded0;border-radius:12px;background:#fff;min-width:0}
+.finance-dialog .donor-category-total>div{display:grid;min-width:0;gap:3px}
+.finance-dialog .donor-category-total>div>strong{overflow-wrap:anywhere;color:#55253a;font-size:.91rem}
+.finance-dialog .donor-category-total small{font-size:.75rem;color:#776a63}
+.finance-dialog .donor-category-total>.amount-donation{color:#176c41;font-size:1.05rem;white-space:nowrap}
+.finance-dialog .donor-history-privacy{font-size:.75rem;color:#786d68;margin:0 0 16px;line-height:1.5}
+@media(max-width:680px){.finance-dialog .donor-category-list{grid-template-columns:1fr}.finance-dialog .donor-category-summary{padding:13px}}
