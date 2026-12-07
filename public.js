@@ -330,7 +330,25 @@ function render(data) {
         const categoryPhotos=group.donorHistory?[]:imageFor(group);
         const currentPhoto=categoryPhotos[0];
         const popupCarousel=categoryPhotos.length?'<div class="finance-dialog-gallery" id="financeDialogGallery" data-position="0"><div class="finance-dialog-gallery-frame"><img alt="'+esc(group.name)+' category photo" src="'+esc(thumbnail(currentPhoto.media))+'" data-drive="'+esc(currentPhoto.id)+'" loading="lazy"></div>'+(categoryPhotos.length>1?'<div class="finance-dialog-gallery-controls"><button type="button" data-category-photo-move="-1" aria-label="Previous category photo">‹ Previous</button><span class="finance-dialog-slide-count">1 / '+categoryPhotos.length+'</span><button type="button" data-category-photo-move="1" aria-label="Next category photo">Next ›</button></div>':'')+'</div>':'';
-        const donorInfo=group.donorHistory?'<div class="donor-overview-card"><span>🙏 Total donated to the temple (approved records)</span><strong class="amount-donation">'+money(group.donations)+'</strong><small>'+group.records.length+' published donation record(s) · '+new Set(group.records.map(r=>String(r.category||'General').split(' / ')[0])).size+' categor'+(new Set(group.records.map(r=>String(r.category||'General').split(' / ')[0])).size===1?'y':'ies')+'</small></div>':'';
+        const donorCategoryTotals=new Map();
+        if(group.donorHistory){
+          for(const record of group.records){
+            if(record.type!=='Donation')continue;
+            const category=categoryRoot(record.category);
+            const current=donorCategoryTotals.get(category)||{amount:0,count:0};
+            current.amount+=Number(record.amountPaise)||0;
+            current.count++;
+            donorCategoryTotals.set(category,current);
+          }
+        }
+        const donationSum=group.donorHistory?[...donorCategoryTotals.values()].reduce((sum,item)=>sum+item.amount,0):group.donations;
+        const donorCategoryRows=[...donorCategoryTotals.entries()].sort((a,b)=>b[1].amount-a[1].amount||a[0].localeCompare(b[0]));
+        const donorInfo=group.donorHistory
+          ?'<div class="donor-overview-card"><span>🙏 Total donated to the temple (public records)</span><strong class="amount-donation">'+money(donationSum)+'</strong><small>'+group.records.filter(r=>r.type==='Donation').length+' donations across '+donorCategoryRows.length+' categories</small></div>'+
+           '<section class="donor-category-summary" aria-label="Category-wise donations"><h3>Donations by category</h3><div class="donor-category-list">'+
+           donorCategoryRows.map(([category,info])=>'<div class="donor-category-total"><div><strong>'+esc(category)+'</strong><small>'+info.count+' donation'+(info.count===1?'':'s')+'</small></div><strong class="amount-donation">'+money(info.amount)+'</strong></div>').join('')+
+           '</div></section><p class="donor-history-privacy">Includes only donations approved for public display. Private donations are not included.</p>'
+          :'';
         $('financeDialogBody').innerHTML=donorInfo+popupCarousel+(group.donorHistory?'':'<div class="finance-popup-summary finance-three-summary"><span>🙏 Donations <strong class="amount-donation">'+money(group.donations)+'</strong></span><span>🧾 Expenses <strong class="amount-expense">'+money(group.expenses)+'</strong></span><span>⚖️ Net <strong>'+money(group.donations-group.expenses)+'</strong></span></div>')+
         '<div class="finance-detail-controls"><label>Search transactions<input id="financeDetailSearch" type="search" placeholder="Search date, purpose, details…"></label><label>Order<select id="financeDetailSort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></div>'+
         '<div class="finance-detail-scroll"><table class="finance-detail-table"><thead><tr><th>Date</th><th>'+(group.donorHistory?'Main Category':'Donor / Details')+'</th><th>Purpose (Subcategory)</th><th>Donations</th><th>Expenses</th><th>Receipt / Details</th></tr></thead><tbody id="financeDetailRows"></tbody></table></div><p id="financeDetailCount" class="finance-detail-count"></p>';
