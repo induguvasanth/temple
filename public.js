@@ -340,7 +340,13 @@ function render(data) {
           const records=group.records.filter(r=>!q||[r.date,r.category,r.donorName,r.publicNote,r.type].some(x=>String(x||'').toLowerCase().includes(q)));
           records.sort((a,b)=>$('financeDetailSort').value==='oldest'?String(a.date||'').localeCompare(String(b.date||'')):String(b.date||'').localeCompare(String(a.date||'')));
           $('financeDetailRows').innerHTML=records.length?records.map(r=>{
-            const donor=r.donorName&&r.donorKey?'<button class="finance-donor-link" type="button" data-donor="'+esc(r.donorKey)+'">'+esc(r.donorName)+'</button>':(r.type==='Donation'?'Anonymous / private donor':'Temple expenditure');
+            // The public API only supplies a donorName when publication is permitted.
+            // A missing donorKey must not cause a permitted name to be anonymised;
+            // the key is only needed to open that donor's cross-category history.
+            const approvedName=String(r.donorName||'').trim();
+            const donor=r.type!=='Donation'?'Temple expenditure':approvedName
+              ?(r.donorKey?'<button class="finance-donor-link" type="button" data-donor="'+esc(r.donorKey)+'">'+esc(approvedName)+'</button>':'<span class="finance-donor-name">'+esc(approvedName)+'</span>')
+              :'<span class="finance-donor-private" title="Donor name not approved for public display">Anonymous / private donor</span>';
             const category=String(r.category||'General');const purpose=category.includes(' / ')?category.split(' / ').slice(1).join(' / '):category;
             const attachment=r.receipt?.url?'<button type="button" class="mini-button finance-receipt-link" data-public-receipt="'+esc(r.receipt.url)+'">📎 View receipt</button>':(r.publicNote?'<span class="finance-detail-note">'+esc(r.publicNote)+'</span>':'—');
             return '<tr><td>'+esc(r.date||'—')+'</td><td>'+(group.donorHistory?'<strong class="finance-donor-main-category">'+esc(category.split(' / ')[0])+'</strong>':donor)+'</td><td>'+esc(purpose)+'</td><td class="finance-detail-amount amount-donation">'+(r.type==='Donation'?money(r.amountPaise):'—')+'</td><td class="finance-detail-amount amount-expense">'+(r.type==='Expense'?money(r.amountPaise):'—')+'</td><td>'+attachment+'</td></tr>';
