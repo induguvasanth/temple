@@ -1917,3 +1917,66 @@ html{scroll-padding-top:75px}
 .devotee-theme .temple-visits{display:inline-flex;gap:6px;align-items:center;color:#fbe4c8;font-size:.87rem;font-weight:500}
 .devotee-theme .temple-visits strong{font-variant-numeric:tabular-nums;color:#ffdb98}
 @media(max-width:720px){.devotee-theme .about-story-grid{grid-template-columns:1fr}.devotee-theme .about-story-card{padding:16px}.devotee-theme .about-story-photo{min-height:175px;max-height:370px}.devotee-theme .about-story-photo img{max-height:350px!important}.devotee-theme .about-story-body{max-height:560px}.devotee-theme .footer-end{justify-content:flex-start;gap:14px}}
+
+
+/* 2026-12-07 — compact history cards, readable media/article layout, and public donor names */
+.devotee-theme .temple-history-cards{gap:14px!important;align-items:stretch!important}
+.devotee-theme .temple-history-card{min-width:0!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;border-radius:15px!important}
+.devotee-theme .temple-history-card>img,
+.devotee-theme .temple-history-card>.history-image-placeholder{width:100%!important;height:142px!important;max-height:142px!important;object-fit:contain!important;object-position:center!important;background:#f7ede1!important}
+.devotee-theme .temple-history-card .history-summary{padding:13px 15px 15px!important;min-height:0!important;flex:1;display:flex;flex-direction:column;gap:7px}
+.devotee-theme .temple-history-card .history-summary h3{font-size:clamp(1rem,1.5vw,1.19rem)!important;line-height:1.32!important;margin:0!important;overflow-wrap:break-word}
+.devotee-theme .temple-history-card .history-summary p{font-size:.83rem!important;line-height:1.55!important;margin:0!important;min-height:0!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.devotee-theme .temple-history-card .history-summary .mini-button{margin-top:auto;align-self:flex-start;font-size:.81rem;padding:8px 13px}
+.devotee-theme .heritage-preview-grid{gap:15px!important}
+.devotee-theme .heritage-preview-image{aspect-ratio:2.05!important;background:#f8eee2!important}
+.devotee-theme .heritage-preview-image img{object-fit:contain!important;transform:none!important}
+.devotee-theme .heritage-preview-card:hover img{transform:none!important}
+.devotee-theme .heritage-preview-content{padding:15px!important}
+.devotee-theme .heritage-preview-content h3{font-size:clamp(1.12rem,1.7vw,1.36rem)!important;line-height:1.3}
+.devotee-theme .heritage-preview-content p{font-size:.84rem;min-height:0;margin:0 0 12px;line-height:1.55}
+/* Keep photo near the top of the history modal, without forcing article text into a short scroll box. */
+.temple-history-dialog{width:min(94vw,880px)!important;max-height:min(90dvh,920px)!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-gutter:stable}
+.temple-history-dialog .history-dialog-bar{position:sticky;top:0;z-index:5;background:#fffaf3;gap:14px;padding:13px 20px}
+.temple-history-dialog .history-dialog-bar h2{font-size:clamp(1.16rem,2.3vw,1.65rem)!important;line-height:1.32;overflow-wrap:break-word;text-wrap:balance}
+.temple-history-dialog .history-large-photo{min-height:0!important;max-height:235px!important;overflow:hidden;background:#f8eee2!important;padding:8px}
+.temple-history-dialog .history-large-photo img{display:block;max-width:100%!important;max-height:217px!important;object-fit:contain!important}
+.temple-history-dialog .history-image-placeholder{min-height:95px!important;max-height:145px!important}
+.temple-history-dialog .history-photo-controls{padding:8px 10px;gap:10px}
+.temple-history-dialog #historyDialogText{max-height:none!important;overflow:visible!important;white-space:normal!important;padding:22px clamp(16px,4vw,34px) 34px!important;font-size:clamp(.91rem,1.4vw,1rem);line-height:1.82!important;color:#43383b;overflow-wrap:anywhere}
+#historyDialogText h1,#historyDialogText h2,#historyDialogText h3,#historyDialogText h4{color:#701938!important;font-family:Georgia,'Noto Serif Telugu',serif!important;line-height:1.4!important;text-wrap:pretty;overflow-wrap:break-word;margin:1.5em 0 .65em!important;font-weight:750}
+#historyDialogText h1{font-size:clamp(1.45rem,3vw,1.85rem)!important}
+#historyDialogText h2{font-size:clamp(1.23rem,2.4vw,1.5rem)!important}
+#historyDialogText h3{font-size:clamp(1.12rem,2vw,1.3rem)!important}
+#historyDialogText h4{font-size:1.05rem!important}
+#historyDialogText p{font-size:inherit!important;line-height:1.85!important;margin:.5em 0 1.15em!important;max-width:82ch}
+#historyDialogText ul,#historyDialogText ol{padding-inline-start:clamp(20px,4vw,32px)!important;margin:10px 0 20px!important;line-height:1.75}
+#historyDialogText li{padding-inline-start:4px;margin:.35em 0;overflow-wrap:anywhere}
+#historyDialogText strong{color:#61213a}
+#historyDialogText a{color:#791a3c;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+#historyDialogText .history-media-block{display:block;width:100%;min-width:0;margin:18px auto 22px;text-align:center}
+#historyDialogText figure.history-pasted-figure{display:block;width:min(100%,530px);margin:15px auto 24px;padding:10px;border:1px solid #ead9c7;border-radius:14px;background:#fffdf9;text-align:center;overflow:hidden}
+#historyDialogText .history-inline-image{display:flex;flex-direction:column;align-items:center;gap:9px;max-width:100%;text-decoration:none!important;font-size:.79rem;color:#744559}
+#historyDialogText .history-inline-image img{display:block;width:auto!important;height:auto!important;max-width:100%!important;max-height:280px!important;object-fit:contain!important;border-radius:8px;margin:0 auto}
+#historyDialogText figure.history-map-card{width:min(100%,620px);margin:18px auto 24px;padding:13px;border:1px solid #ead6be;border-radius:15px;background:#fffdf8;overflow:hidden}
+#historyDialogText .history-map-card figcaption{font-weight:750;margin:0 0 10px;color:#6c193a}
+#historyDialogText .history-map-card iframe{display:block;width:100%!important;height:clamp(210px,34vw,300px)!important;border:0;border-radius:9px;background:#eee4dc}
+#historyDialogText .history-table-wrap{overflow-x:auto;max-width:100%;margin:17px 0 25px;border:1px solid #ebd8c1;border-radius:12px;-webkit-overflow-scrolling:touch}
+#historyDialogText table,#historyDialogText .history-pasted-table{width:100%!important;max-width:100%;border-collapse:collapse;font-size:.9em;line-height:1.55;background:#fffcf8}
+#historyDialogText table th,#historyDialogText table td{padding:11px 13px!important;border-bottom:1px solid #eddcca!important;text-align:start;vertical-align:top;overflow-wrap:break-word}
+#historyDialogText table th{background:#f5e8d7!important;color:#68213d;font-weight:750;white-space:normal}
+#historyDialogText table tbody tr:nth-child(even){background:#fcf5ec}
+#historyDialogText img:not(.history-inline-image img){max-width:100%;height:auto;object-fit:contain}
+.finance-donor-name{font-weight:700;color:#6b1739}
+.finance-donor-private{font-size:.82rem;color:#846a73}
+@media(max-width:760px){
+ .devotee-theme .temple-history-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .devotee-theme .temple-history-card>img,.devotee-theme .temple-history-card>.history-image-placeholder{height:126px!important;max-height:126px!important}
+ .devotee-theme .temple-history-card .history-summary{padding:11px!important}
+ .devotee-theme .temple-history-card .history-summary h3{font-size:1rem!important}
+ .temple-history-dialog .history-large-photo{max-height:185px!important}
+ .temple-history-dialog .history-large-photo img{max-height:170px!important}
+ .temple-history-dialog #historyDialogText{padding:17px 15px 26px!important}
+ #historyDialogText .history-inline-image img{max-height:220px!important}
+}
+@media(max-width:440px){.devotee-theme .temple-history-cards{grid-template-columns:1fr!important}.devotee-theme .temple-history-card>img,.devotee-theme .temple-history-card>.history-image-placeholder{height:155px!important;max-height:155px!important}}
